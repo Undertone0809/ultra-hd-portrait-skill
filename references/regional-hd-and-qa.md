@@ -1,6 +1,10 @@
 # Regional Oversampling & 100% Pixel QA Standard
 
-Use regional reconstruction when a single native 2K/4K pass still leaves fine details soft—most commonly when the subject occupies a small fraction of a wide or full-body frame.
+Use regional reconstruction only when single-pass native resolution lacks sufficient pixel budget for fine detail:
+
+- **Face width `>= 350 px`** (e.g., medium/half-body portraits or native 4K `9:16` full-body where the face is ~400 px wide): prefer **single-pass native high-res** to avoid compositing seams.
+- **Face width `< 220 px`** (e.g., low-res legacy photo restoration or distant full-body mirror selfies): switch to **semantic regional oversampling** (`q >= 1.0` on core regions).
+- **Borderline `220–349 px`**: run single-pass native 4K first and escalate to regional reconstruction only if 100% crops fail visual QA.
 
 ---
 

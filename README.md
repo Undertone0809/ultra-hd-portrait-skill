@@ -14,10 +14,10 @@ Most "4K" AI portrait workflows fail in predictable ways:
 
 This skill replaces guesswork with four concrete engineering rules:
 
-1. **Native High-Resolution Parameters** — aspect-ratio sizing matrix (2K iteration / 4K final), lossless PNG delivery, and strict reference-role separation.
+1. **Native High-Resolution Parameters** — aspect-ratio sizing matrix (2K iteration / 4K final), lossless PNG delivery, headshot + headless 3-view turnaround sheet hygiene, and strict reference-role separation.
 2. **8-Module Prompt System** — composable task spines (`Restore`, `Wardrobe`, `Portrait`, `Redraw`, `Region`), facial landmark anchors, separate face/body skin finish modules, and 11 material-specific micro-texture anchors.
-3. **Regional Oversampling Coverage (`q >= 1.0`)** — semantic partitioning (never blind grids), 15%–25% overlap, and a quantitative coverage check `q = min(W_gen / W_crop, H_gen / H_crop) / S >= 1.0`.
-4. **100% Native-Pixel Crop QA Gate** — a zero-dependency Python helper (`scripts/inspect_hd.py`) that probes exact decoded dimensions and extracts lossless 1:1 PNG crops for 8-zone visual verification before delivery.
+3. **Regional Oversampling Coverage (`q >= 1.0`)** — practical single-pass vs. regional thresholds (`>= 350 px` face width single-pass native 4K; `< 220 px` semantic regional rebuild), 15%–25% overlap, and a quantitative coverage check `q = min(W_gen / W_crop, H_gen / H_crop) / S >= 1.0`.
+4. **100% Native-Pixel Crop QA Gate** — a zero-dependency Python helper (`scripts/inspect_hd.py`) that probes exact decoded dimensions, extracts lossless 1:1 PNG crops, and optionally stitches a 2x2 native-pixel contact sheet for 8-zone visual verification before delivery.
 
 ## Installation
 
@@ -65,11 +65,13 @@ Requires **Python 3.9+** and **`ffmpeg` / `ffprobe`** in `PATH` (zero third-part
 # 1. Inspect real decoded resolution, pixel format, and file size
 python3 scripts/inspect_hd.py --file ./output.png
 
-# 2. Extract lossless 1:1 PNG crops (768x768 default) for face, upper, and lower zones
-python3 scripts/inspect_hd.py --file ./output.png --out-dir ./qa_crops --presets face,upper,lower
+# 2. Extract lossless 1:1 PNG crops (768x768 default) and stitch a 2x2 QA contact sheet in one command
+python3 scripts/inspect_hd.py --file ./output.png --out-dir ./qa_crops \
+  --presets face,upper,lower,center --contact-sheet ./qa_crops/contact_sheet.png
 
-# 3. Extract custom coordinates (WxH+X+Y) and customize preset window size (512-1024 px)
-python3 scripts/inspect_hd.py --file ./output.png --out-dir ./qa_crops --window 1024 --rois 768x768+640+320
+# 3. Extract custom coordinates (WxH+X+Y), customize preset window size (512-1024 px), or output only a contact sheet
+python3 scripts/inspect_hd.py --file ./output.png --window 1024 \
+  --presets face,upper --rois 768x768+640+320 --contact-sheet ./qa_contact_sheet.png
 
 # 4. Check regional oversampling coverage q = min(W_gen/W_crop, H_gen/H_crop) / S before compositing
 python3 scripts/inspect_hd.py --coverage 900 1200 1536 2048 1.5

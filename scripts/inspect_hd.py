@@ -2,19 +2,21 @@
 """Zero-dependency 100% native-pixel QA cropper and coverage calculator.
 
 Inspects a local image using ffprobe/ffmpeg, reports exact decoded dimensions
-and file size, computes regional oversampling coverage `q`, and extracts
-lossless 1:1 PNG crops (512-1024 px default windows or custom ROIs) for
-pixel-level portrait quality assurance.
+and file size, computes regional oversampling coverage `q`, extracts lossless
+1:1 PNG crops (512-1024 px default windows or custom ROIs), and optionally
+stitches crops into a 1:1 native-pixel QA contact sheet without rescaling.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import math
 import re
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 ROI_RE = re.compile(r"^([1-9]\d*)x([1-9]\d*)\+(\d+)\+(\d+)$")
@@ -123,6 +125,86 @@ def crop_lossless(src: Path, dst: Path, rw: int, rh: int, rx: int, ry: int) -> N
     subprocess.check_call(cmd)
 
 
+def build_contact_sheet(
+    crops: list[tuple[str, Path, int, int]],
+    dst: Path,
+    gutter: int = 8,
+    bg_color: str = "#111111",
+) -> dict:
+    """Stitch lossless 1:1 crop images into a grid contact sheet without scaling."""
+    if not crops:
+        raise ValueError("At least one crop is required to build a contact sheet")
+    require_binary("ffmpeg")
+
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    n = len(crops)
+    cols = 1 if n == 1 else 2
+    rows = math.ceil(n / cols)
+    cell_w = max(w for _, _, w, _ in crops)
+    cell_h = max(h for _, _, _, h in crops)
+    g = max(0, gutter)
+
+    cmd = ["ffmpeg", "-y", "-v", "error"]
+    for _, path, _, _ in crops:
+        cmd.extend(["-i", str(path)])
+
+    filter_parts: list[str] = []
+    pad_labels: list[str] = []
+    for idx in range(n):
+        lbl = f"p{idx}"
+        pad_labels.append(f"[{lbl}]")
+        filter_parts.append(
+            f"[{idx}:v]format=rgb24,pad={cell_w}:{cell_h}:(ow-iw)/2:(oh-ih)/2:color={bg_color}[{lbl}]"
+        )
+
+    if n == 1:
+        if g > 0:
+            filter_parts.append(
+                f"[p0]pad={cell_w + 2 * g}:{cell_h + 2 * g}:{g}:{g}:color={bg_color}[out]"
+            )
+        else:
+            filter_parts.append("[p0]copy[out]")
+    else:
+        coords = []
+        for idx in range(n):
+            col = idx % cols
+            row = idx // cols
+            x = col * (cell_w + g)
+            y = row * (cell_h + g)
+            coords.append(f"{x}_{y}")
+        layout = "|".join(coords)
+        stack_in = "".join(pad_labels)
+        if g > 0:
+            filter_parts.append(
+                f"{stack_in}xstack=inputs={n}:layout={layout}:fill={bg_color}[stacked]"
+            )
+            filter_parts.append(
+                f"[stacked]pad=iw+{2 * g}:ih+{2 * g}:{g}:{g}:color={bg_color}[out]"
+            )
+        else:
+            filter_parts.append(
+                f"{stack_in}xstack=inputs={n}:layout={layout}:fill={bg_color}[out]"
+            )
+
+    cmd.extend(["-filter_complex", ";".join(filter_parts), "-map", "[out]", "-frames:v", "1", str(dst)])
+    subprocess.check_call(cmd)
+
+    meta = probe_image(dst)
+    return {
+        "path": str(dst),
+        "layout": f"{cols}x{rows}",
+        "grid_cols": cols,
+        "grid_rows": rows,
+        "tile_count": n,
+        "cell_size": f"{cell_w}x{cell_h}",
+        "width": meta["width"],
+        "height": meta["height"],
+        "bytes": meta["bytes"],
+        "mb": meta["mb"],
+        "tiles": [label for label, _, _, _ in crops],
+    }
+
+
 def compute_coverage(wc: float, hc: float, wg: float, hg: float, scale: float) -> dict:
     if min(wc, hc, wg, hg, scale) <= 0:
         raise ValueError("All --coverage arguments must be positive numbers")
@@ -140,10 +222,20 @@ def compute_coverage(wc: float, hc: float, wg: float, hg: float, scale: float) -
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description="Inspect native portrait resolution, compute regional coverage q, and extract lossless 1:1 QA crops."
+        description="Inspect native portrait resolution, compute regional coverage q, extract lossless 1:1 QA crops, and optionally build a 1:1 contact sheet."
     )
     parser.add_argument("--file", help="Path to a local image file to inspect or crop")
-    parser.add_argument("--out-dir", help="Output directory for native 1:1 PNG crops")
+    parser.add_argument("--out-dir", help="Output directory for individual native 1:1 PNG crops")
+    parser.add_argument(
+        "--contact-sheet",
+        help="Optional output PNG path to stitch extracted 1:1 crops into a grid QA contact sheet without rescaling",
+    )
+    parser.add_argument(
+        "--gutter",
+        type=int,
+        default=8,
+        help="Dark divider margin in pixels between contact-sheet tiles (default: 8)",
+    )
     parser.add_argument(
         "--presets",
         help="Comma-separated crop presets: face,upper,lower,center,top_left,bottom_right",
@@ -185,23 +277,46 @@ def main() -> int:
         if args.rois:
             targets.extend(parse_rois(args.rois, meta["width"], meta["height"]))
 
+        if args.contact_sheet and not targets:
+            raise ValueError("--contact-sheet requires at least one crop via --presets or --rois")
+
         if targets:
-            if not args.out_dir:
-                raise ValueError("--out-dir is required when --presets or --rois are given")
-            out_dir = Path(args.out_dir).expanduser().resolve()
-            out_dir.mkdir(parents=True, exist_ok=True)
-            for label, (rw, rh, rx, ry) in targets:
-                out_path = out_dir / f"{label}_{rw}x{rh}_{rx}_{ry}.png"
-                crop_lossless(img_path, out_path, rw, rh, rx, ry)
-                result["crops"].append(
-                    {
-                        "label": label,
-                        "roi": f"{rw}x{rh}+{rx}+{ry}",
-                        "path": str(out_path),
-                    }
-                )
-    elif args.presets or args.rois:
-        raise ValueError("--file is required when using --presets or --rois")
+            if not args.out_dir and not args.contact_sheet:
+                raise ValueError("--out-dir or --contact-sheet is required when --presets or --rois are given")
+
+            sheet_inputs: list[tuple[str, Path, int, int]] = []
+            if args.out_dir:
+                out_dir = Path(args.out_dir).expanduser().resolve()
+                out_dir.mkdir(parents=True, exist_ok=True)
+                for label, (rw, rh, rx, ry) in targets:
+                    out_path = out_dir / f"{label}_{rw}x{rh}_{rx}_{ry}.png"
+                    crop_lossless(img_path, out_path, rw, rh, rx, ry)
+                    result["crops"].append(
+                        {
+                            "label": label,
+                            "roi": f"{rw}x{rh}+{rx}+{ry}",
+                            "path": str(out_path),
+                        }
+                    )
+                    sheet_inputs.append((label, out_path, rw, rh))
+                if args.contact_sheet:
+                    sheet_path = Path(args.contact_sheet).expanduser().resolve()
+                    result["contact_sheet"] = build_contact_sheet(
+                        sheet_inputs, sheet_path, gutter=args.gutter
+                    )
+            else:
+                with tempfile.TemporaryDirectory(prefix="inspect_hd_") as tmp_dir:
+                    tmp_base = Path(tmp_dir)
+                    for label, (rw, rh, rx, ry) in targets:
+                        tmp_path = tmp_base / f"{label}_{rw}x{rh}_{rx}_{ry}.png"
+                        crop_lossless(img_path, tmp_path, rw, rh, rx, ry)
+                        sheet_inputs.append((label, tmp_path, rw, rh))
+                    sheet_path = Path(args.contact_sheet).expanduser().resolve()
+                    result["contact_sheet"] = build_contact_sheet(
+                        sheet_inputs, sheet_path, gutter=args.gutter
+                    )
+    elif args.presets or args.rois or args.contact_sheet:
+        raise ValueError("--file is required when using --presets, --rois, or --contact-sheet")
 
     print(json.dumps(result, indent=2))
     return 0

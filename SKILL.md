@@ -9,11 +9,12 @@ Produce native high-resolution portraits, restorations, and wardrobe transfers w
 
 ## 0. Quick Intake (Lightweight & Non-Blocking)
 
-Before prompting, check whether the user already specified these four items. If anything is missing and the intent is ambiguous, ask **at most one brief question**; otherwise apply the smart defaults below and proceed without stalling:
+Before prompting, check whether the user already specified these five items. If anything is missing and the intent is ambiguous, ask **at most one brief question**; otherwise apply the smart defaults below and proceed without stalling:
 
 | Item | Options | Smart Default |
 |---|---|---|
 | **Task mode** | `Restore` (native high-res repair) · `Wardrobe` (reference outfit transfer) · `Portrait` (single-subject editorial) · `Redraw` (identity-preserving pose/scene change) | Infer from inputs (`Restore` for one photo to sharpen/clean; `Wardrobe` for subject + outfit reference; `Portrait` for text-to-image) |
+| **Reference asset type** | `Single portrait` · `Headshot + headless turnaround sheet` | `Single portrait`; for multi-angle character consistency, use a left-side high-res front headshot paired with deliberately headless front/side/back full-body views on the right |
 | **Skin finish** | `Natural set makeup` (finely milled translucent setting powder over even foundation) vs `Bare natural skin` (unretouched natural texture) | Match the source image; default to `Natural set makeup` if unspecified |
 | **Aspect ratio & tier** | `9:16`, `3:4`, `2:3`, `1:1`, `16:9` at `2K` (fast iteration) or `4K` (final delivery) | Keep source aspect ratio (or `3:4` for new portraits) at the highest native resolution supported by the active backend |
 | **Image backend** | Any connected image generation/editing tool, API, or local workflow | Auto-detect the active tool; if none is available, output the assembled prompt, sizing plan, and 100% QA checklist ready to run |
@@ -50,7 +51,7 @@ Before prompting, check whether the user already specified these four items. If 
 
 1. **Assign explicit roles at the start of the prompt** so outfit or style references never overwrite facial geometry.
 2. **Always source from original lossless files** rather than compressed chat thumbnails or failed prior generations.
-3. **Character turnaround best practice**: when creating or feeding multi-view character sheets, pair a **large high-resolution front face close-up** with **headless front/side/back full-body views** so tiny heads in full-body panels do not dilute the model's facial sampling budget.
+3. **Character turnaround best practice (Headshot + Headless 3-View Turnaround)**: when creating or feeding multi-angle character sheets, place **one high-resolution front headshot on the left** and **deliberately headless front/side/back full-body views on the right**. Removing the tiny heads from the full-body turnaround panels prevents the model from averaging down facial detail and keeps its facial sampling weight concentrated on the headshot.
 
 ## 3. End-to-End 5-Step Workflow
 
@@ -74,11 +75,17 @@ Read [references/prompt-modules.md](references/prompt-modules.md) and combine **
 1. Run a single generation (`count = 1`) at the target native resolution and high-quality tier.
 2. Wait for completion and inspect the **actual decoded file dimensions and byte size** on disk. If a job status is uncertain, check its status before retrying—never spam duplicate generations blindly.
 
-### Step 4 · Decide Whether Regional Oversampling Is Needed
+### Step 4 · Single-Pass Native 4K vs. Regional Rebuild Decision
 
-If a single native 2K/4K pass is crisp across face, hair, hands, and textiles at 100% zoom, go straight to Step 5.
+Use the face width in pixels as the primary decision threshold before committing to multi-tile compositing:
 
-If the subject occupies a small fraction of the frame (for example, a distant full-body mirror shot) or 100% crops look soft, follow [references/regional-hd-and-qa.md](references/regional-hd-and-qa.md) to run **semantic regional oversampling**:
+| Condition | Recommended Path | Why |
+|---|---|---|
+| **Face width `>= 350 px`** (e.g., half-body/medium portraits or native 4K `9:16` full-body where the face spans ~400 px) | **Single-pass native high-res** | Enough native pixel budget for crisp facial micro-detail while avoiding compositing seams and extra generation cost |
+| **Face width `< 220 px`** (e.g., low-res legacy restoration or distant full-body mirror shots) | **Semantic regional oversampling** (`q >= 1.0`) | Single-pass pixel budget cannot resolve coherent lashes, hair strands, and fabric weave simultaneously |
+| **Borderline `220–349 px`** | **Single-pass native 4K first** | Escalate to regional reconstruction only if 100% pixel crops fail sharpness checks |
+
+When regional reconstruction is triggered, follow [references/regional-hd-and-qa.md](references/regional-hd-and-qa.md):
 
 - Split by photographic semantics (Head / Neck & Jewelry / Upper / Hands / Lower / Accessories) with **15%–25% overlap**—never cut through hands, necklaces, or hairlines.
 - Maintain regional sampling coverage `q = min(W_gen / W_crop, H_gen / H_crop) / S >= 1.0`.
@@ -86,15 +93,17 @@ If the subject occupies a small fraction of the frame (for example, a distant fu
 
 ### Step 5 · Mandatory 100% Native-Pixel Crop QA Gate
 
-Standard chat previews and thumbnails (typically <= 1024 px on the long edge) hide softening, halos, and pore artifacts and **cannot substitute for 100% pixel inspection**. Extract native 1:1 PNG crops (512–1024 px) from the full-resolution output using `scripts/inspect_hd.py`:
+Standard chat previews and thumbnails (typically <= 1024 px on the long edge) hide softening, halos, and pore artifacts and **cannot substitute for 100% pixel inspection**. Extract native 1:1 PNG crops (512–1024 px) — and optionally stitch them into a single 1:1 contact sheet — using `scripts/inspect_hd.py`:
 
 ```bash
-# Probe exact pixel dimensions & size, and extract 1:1 preset QA crops
-python3 scripts/inspect_hd.py --file /path/to/output.png --out-dir /tmp/hd_qa --presets face,upper,lower
+# Probe exact pixel dimensions & size, extract 1:1 preset crops, and build a 2x2 QA contact sheet
+python3 scripts/inspect_hd.py --file /path/to/output.png --out-dir /tmp/hd_qa \
+  --presets face,upper,lower,center --contact-sheet /tmp/hd_qa/qa_contact_sheet.png
 
 # Or inspect exact coordinates (WxH+X+Y) and verify regional coverage q
 python3 scripts/inspect_hd.py --file /path/to/output.png --out-dir /tmp/hd_qa \
   --rois 768x768+640+320 768x768+580+1120 \
+  --contact-sheet /tmp/hd_qa/qa_contact_sheet.png \
   --coverage 900 1200 1536 2048 1.5
 ```
 
