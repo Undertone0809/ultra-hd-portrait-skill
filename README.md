@@ -193,8 +193,8 @@ Read the full engineering report behind this repository, including empirical res
 
 | Language | Document | Included Figures |
 | --- | --- | --- |
-| **English** | **[`docs/technical-report.md`](docs/technical-report.md)** | 9 English figures (`docs/assets/en/`) |
-| **简体中文** | **[`docs/technical-report.zh-CN.md`](docs/technical-report.zh-CN.md)** | 9 Chinese figures (`docs/assets/zh/`) |
+| **English** | **[`docs/technical-report.md`](docs/technical-report.md)** | 10 English figures (`docs/assets/en/`) |
+| **简体中文** | **[`docs/technical-report.zh-CN.md`](docs/technical-report.zh-CN.md)** | 10 Chinese figures (`docs/assets/zh/`) |
 
 ---
 
@@ -271,8 +271,12 @@ Focused pull requests and issue reports are welcome, especially:
 - Provider-specific parameter notes for new native high-resolution image models
 - Improvements to `scripts/inspect_hd.py` while keeping zero third-party Python dependencies
 
-## License & Community
+## License, Attribution & Community
 
-Released under the **MIT License**. See [LICENSE](LICENSE).
+The code, prompts, and documentation in this repository are released under the **MIT License**. See [LICENSE](LICENSE).
+
+### Demo Image Attribution & Copyright Notice
+
+The portrait character shown in the three-tier demonstration figures belongs to Douyin creator **@曼赤肯** (Douyin ID: `85342900717`, original work *《我的发小不好惹》*, [Creator Profile](https://www.douyin.com/user/MS4wLjABAAAAzEwmAzHt7uZ8p9WyMlID6RhQSiWfm5BxhR-mfn8RxTY)). All character and image rights remain solely with the original creator. The sample is used strictly for non-commercial technical demonstration and open-source documentation, and is **not** covered by this repository's MIT License. If the rights holder requests removal or replacement, please open an issue and we will remove it immediately.
 
 [![LINUX DO](https://img.shields.io/badge/LINUX_DO-Community-111827?style=flat-square)](https://linux.do) · [LINUX DO](https://linux.do)

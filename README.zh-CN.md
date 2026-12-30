@@ -189,8 +189,8 @@ git clone https://github.com/Undertone0809/ultra-hd-portrait-skill.git ~/.agents
 
 | 语言版本 | 报告入口 | 配套配图 |
 | --- | --- | --- |
-| **简体中文** | **[`docs/technical-report.zh-CN.md`](docs/technical-report.zh-CN.md)** | 全套高清中文配图（`docs/assets/zh/`） |
-| **English** | **[`docs/technical-report.md`](docs/technical-report.md)** | 全套高清英文配图（`docs/assets/en/`） |
+| **简体中文** | **[`docs/technical-report.zh-CN.md`](docs/technical-report.zh-CN.md)** | 全套 10 张中文高清配图（`docs/assets/zh/`） |
+| **English** | **[`docs/technical-report.md`](docs/technical-report.md)** | 全套 10 张英文高清配图（`docs/assets/en/`） |
 
 ---
 
@@ -267,8 +267,12 @@ ultra-hd-portrait-skill/
 - 新一代原生高分辨率生图模型的参数适配经验
 - 在保持零第三方 Python 依赖前提下改进 `scripts/inspect_hd.py`
 
-## 开源协议与社区
+## 开源协议、版权说明与社区
 
-本项目采用 **MIT License** 开源，详见 [LICENSE](LICENSE)。
+本仓库代码、Prompt 模板与技术文档采用 **MIT License** 开源，详见 [LICENSE](LICENSE)。
+
+### 示例图片版权说明
+
+本文档与三档对比示例图中使用的人物形象及原图版权归抖音原创作者 **@曼赤肯**（抖音号：`85342900717`，原创作品《我的发小不好惹》，[作者主页](https://www.douyin.com/user/MS4wLjABAAAAzEwmAzHt7uZ8p9WyMlID6RhQSiWfm5BxhR-mfn8RxTY)）所有。相关示例图仅用于非商业性质的开源技术效果演示，**不包含**在本仓库的 MIT 开源许可范围内，请勿用于商业用途或违规二次创作。如版权方希望下架或替换，请通过 Issue 联系，我们将第一时间配合处理。
 
 [![LINUX DO](https://img.shields.io/badge/LINUX_DO-Community-111827?style=flat-square)](https://linux.do) · [LINUX DO](https://linux.do)
