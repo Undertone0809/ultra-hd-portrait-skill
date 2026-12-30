@@ -110,3 +110,7 @@ ultra-hd-portrait-skill/
 ## License
 
 MIT — see [LICENSE](LICENSE).
+
+## Community
+
+[![LINUX DO](https://img.shields.io/badge/LINUX_DO-Community-111827?style=flat-square)](https://linux.do) · [LINUX DO](https://linux.do)
