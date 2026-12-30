@@ -2,9 +2,9 @@
 
 # Ultra-HD Portrait Skill
 
-**Native 4K AI portrait restoration, generation, and wardrobe transfer with 100% native-pixel QA.**
+**Scale any portrait as sharp as you want: 720p to 4K, 8K, or 16K (`10 MB` → `30 MB` → `100 MB+`) with real skin, lash, and fabric detail.**
 
-Model-agnostic workflow for Claude Code, OpenAI Codex, Cursor, Gemini CLI, and web image tools to stop fake upscaling, plastic smoothing, and gritty synthetic grain.
+An agent skill for Claude Code, OpenAI Codex, Cursor, Gemini CLI, and web image models that breaks past single-pass 4K limits via semantic regional oversampling (`q >= 1.0`) and automated 1:1 native-pixel QA.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-111827?style=flat-square)](LICENSE)
 [![Agent Skill](https://img.shields.io/badge/Agent_Skill-npx_skills_add-0f766e?style=flat-square)](#quick-start)
@@ -13,24 +13,37 @@ Model-agnostic workflow for Claude Code, OpenAI Codex, Cursor, Gemini CLI, and w
 
 **English** | [简体中文](README.zh-CN.md)
 
-[Quick Start](#quick-start) · [Features & Guide Prompts](#features--guide-prompts) · [Visual Proof](#visual-proof) · [Technical Report](#technical-report) · [QA Script](#local-100-pixel-qa-helper) · [Contributing](#contributing)
+[Quick Start](#quick-start) · [How It Scales Past 4K](#how-it-breaks-the-4k-ceiling) · [Prompts](#copy-paste-prompts) · [Visual Proof](#visual-proof) · [Technical Report](#technical-report) · [QA Script](#local-100-pixel-qa-helper)
 
 </div>
 
 <br>
 
-![100% native-pixel three-way comparison on the same 640x640 eye region: downsampled source, 4x Bicubic interpolation, and native high-resolution detail](docs/assets/en/fig1_strategy_compare.png)
+![Full portrait on the left with 3-tier facial skin and eyelash progression on the right: 1.84 MB original, 10.85 MB single-pass native 4K, and 28.11 MB semantic regional oversampling master](docs/assets/en/fig0_tier_progression.png)
 
-<p align="center"><em>Same <code>640 × 640</code> eye and beauty-mark crop from a <code>2176 × 3808</code> portrait. Standard 4× Bicubic multiplies pixel count by 16 with zero new detail; native high-resolution or regional structural rebuild preserves individual lashes, iris fibers, and fine makeup microtexture.</em></p>
+<p align="center"><em>Same source photo (<code>1189 × 2077</code>, <code>1.84 MB</code> JPEG) scaled across three real detail tiers: <strong>1.84 MB Original</strong> → <strong>10.85 MB Single-Pass Native 4K</strong> (<code>2176 × 3808</code>) → <strong>28.11 MB Multi-Tile Regional Oversampling</strong> (<code>3680 × 6432</code>, face <code>q = 1.16</code>, shown at 1:1 native pixels). Every tier adds genuine optical structure (individual lashes, radial iris fibers, fine matte-makeup microtexture, and sunlit hair strands) with zero bicubic stretching or synthetic noise.</em></p>
 
 ---
 
 ## Quick Start
 
-Works with **Claude Code**, **OpenAI Codex**, **Cursor**, **Gemini CLI**, **ChatGPT / GPT Image**, **Gemini Image**, and local high-resolution image pipelines.
+Install once, then tell your agent **how sharp you want the photo** by target resolution (`4K` / `8K` / `16K`) or target lossless PNG size (`10 MB` / `30 MB` / `100 MB+`).
 
 ```bash
 npx skills add Undertone0809/ultra-hd-portrait-skill
+```
+
+Try right away in **Claude Code**, **OpenAI Codex**, **Cursor**, or **Gemini CLI**:
+
+```text
+# Fast daily master (~10 MB native 4K)
+Use ultra-hd-portrait to restore photo.jpg to a ~10 MB native 4K lossless PNG.
+
+# High-density micro-detail (~30 MB 8K class via semantic regional oversampling)
+Use ultra-hd-portrait to scale photo.jpg to a ~30 MB lossless PNG with real skin, lash, and hair detail.
+
+# Archival / heavy-crop master (~100 MB+ 16K class)
+Use ultra-hd-portrait to push photo.jpg to 16K (~100 MB lossless PNG): partition semantically, keep q >= 1.0 on every tile, blend seamlessly, and verify 100% native-pixel crops before returning.
 ```
 
 <details>
@@ -57,40 +70,50 @@ Download [`SKILL.md`](SKILL.md), [`references/prompt-modules.md`](references/pro
 
 ---
 
-## Features & Guide Prompts
+## How It Breaks the 4K Ceiling
 
-### Core Capabilities
+Every image model hits a hard single-pass ceiling around 2K to 4K. On a full-body or half-body portrait, that leaves only a few hundred pixels across the face, so lashes clump, skin turns waxy, and knit or lace weave melts into blur. Traditional upscalers (Bicubic / ESRGAN) multiply pixel count without knowing real anatomy or fabric structure, producing either enlarged softness or gritty artificial pores.
 
-- **Target-Size Ultra-HD Restoration (`10 MB` to `30 MB` lossless PNG):** ask directly for a `~10 MB` native 4K master or a `~20–30 MB` high-density regional rebuild; the skill scales pixel budget through native 4K or semantic oversampling (`q >= 1.0`) rather than inflating bytes with interpolation or noise.
-- **Identity-Locked Reference Wardrobe Transfer:** two-stage outfit swap that isolates `Reference 1` (face, body, hands, lighting) from `Reference 2` (garment cut and fabric).
-- **Editorial Portraits & Multi-Shot Consistency:** layered face/body skin modules, 11 material texture anchors, and the "single HD headshot + headless 3-view turnaround" character sheet method.
-- **Automated 100% Native-Pixel QA:** local `ffprobe` / `ffmpeg` crop extraction and `2×2` contact sheet inspection before sign-off.
-
-### Practical Size-Tier Shorthand
-
-Many users prefer specifying a target PNG size (`10 MB` or `30 MB`) instead of memorizing pixel dimensions. The skill maps that shorthand to true effective detail tiers:
-
-| Target Shorthand | Recommended Execution Path | Typical Use Case |
-| --- | --- | --- |
-| **`~10 MB` lossless PNG** | Single-pass native 4K (`2160×3840` / `2480×3312`, face width `>= 350 px`) | Fast daily portrait restoration, lookbook finals, and 9:16 video keyframes with zero compositing seams |
-| **`~15–20 MB` lossless PNG** | Semantic regional rebuild (`q >= 1.0`) + local optical-flow alignment & Smoothstep blend | Restoring low-res old photos or distant selfies where the original face is `< 220 px` |
-| **`~25–30 MB` lossless PNG** | Finer multi-tile regional oversampling (`q >= 1.0` at higher canvas scale) | Large-monitor close inspection, print masters, and heavy-crop retouching (strictly real structural detail; never fake byte padding) |
-
-### Copy-Paste Guide Prompts
-
-Once installed, copy and adapt any of these prompts directly in Claude Code, Codex, Cursor, or web chat:
-
-**1. Target-Size Ultra-HD Restoration (`~10 MB` native 4K or `~30 MB` high-density master)**
+**`ultra-hd-portrait-skill` turns resolution into an on-demand dial instead of a model cap:**
 
 ```text
-Use ultra-hd-portrait to restore photo.png into a true ~10 MB native 4K lossless PNG
-(or run semantic regional oversampling to reach a ~25–30 MB high-density master if the
-source face is small). Preserve the exact face, gaze, expression, satin-matte makeup
-finish, and fabric weave. Never inflate file size via interpolation or synthetic noise;
-inspect 100% native-pixel crops before delivering.
+720p / 2 MB Source
+   │
+   ├─► 1. Semantic Partitioning    Split by Head / Eyes / Jewelry / Hands / Garments (15%–25% overlap, never cutting across faces, chains, or fingers)
+   ├─► 2. Oversampled Rebuild      Give EACH tile a full native 4K budget while enforcing coverage q = min(W_gen/W_crop, H_gen/H_crop) / S >= 1.0
+   ├─► 3. Seamless Registration    Align geometry, match local exposure/color, and Smoothstep-blend onto a 4K / 8K / 16K lossless PNG canvas
+   └─► 4. 100% Pixel Self-Review   Slice 1:1 native-pixel PNG crops locally via scripts/inspect_hd.py and auto-rework any soft or drifted zone
 ```
 
-**2. Reference Wardrobe Transfer (Two-Stage Safe)**
+### Resolution-on-Demand Scaling Ladder
+
+Specify either a resolution tier or a target lossless PNG size in plain language. The skill maps your target to the exact execution path needed to keep `q >= 1.0` real detail density:
+
+| Your Target | Typical Canvas | Execution Path | Best For |
+| --- | --- | --- | --- |
+| **`~10 MB` · Native 4K** | `2160×3840` / `2480×3312` | Single-pass native 4K (when face width `>= 350 px`) | Fast daily portrait restoration, lookbooks, 9:16 video keyframes, zero compositing seams |
+| **`~30 MB` · 8K Class** | `~3680×6432` | Multi-tile semantic regional oversampling (`q >= 1.0`) + local alignment & Smoothstep blend | Low-res/720p rescues, crisp microscopic skin & eyelash inspection, high-impact hero visuals |
+| **`~100 MB+` · 16K Class** | `~7200×12800+` | Finer recursive semantic tiling (`q >= 1.0` per tile) on a higher target canvas | Large-format print masters, extreme close-up crops, archival commercial retouching |
+
+> **Strict Anti-Fake-HD Rule:** File size is a shorthand for **real structural detail density**, never a byte-padding quota. This skill forbids bicubic inflation, synthetic grain injection, and 16-bit padding. Every tile must pass `q >= 1.0` and a blind 1:1 pixel check against plain bicubic zoom.
+
+---
+
+## Copy-Paste Prompts
+
+Works with **Claude Code**, **OpenAI Codex**, **Cursor**, **Gemini CLI**, **ChatGPT / GPT Image**, **Gemini Image**, and local high-res pipelines.
+
+**1. Scale Any Photo to Your Target Sharpness (`10 MB` 4K / `30 MB` 8K / `16K`)**
+
+```text
+Use ultra-hd-portrait to restore photo.png into a true ~30 MB 8K-class lossless PNG
+(or ~10 MB single-pass native 4K if fast turnaround is preferred). Split semantically
+with q >= 1.0 so the face, lashes, matte-makeup skin texture, hair strands, and fabric
+weave all have real 1:1 micro-detail. Lock the exact identity and expression, never pad
+bytes with interpolation or noise, and verify 100% native-pixel crops before delivery.
+```
+
+**2. Identity-Locked Wardrobe Transfer (Two-Stage Safe)**
 
 ```text
 Use ultra-hd-portrait to put the silk blouse from outfit.png onto the subject in
@@ -125,19 +148,11 @@ targeted regional rework.
 
 ---
 
-## Why This Skill Exists
-
-Most "4K" AI portrait workflows break down in three predictable ways:
-
-1. **Fake resolution:** upscaling a soft image or stuffing `8K, masterpiece, ultra realistic, hyper detailed` produces oversized blur or gritty micro-contrast instead of real hair strands, eyelashes, and weave structure.
-2. **Broken skin texture:** mixing facial makeup prompts with body skin prompts either forces rough synthetic pores or melts skin into greasy wax.
-3. **Thumbnail blindness:** chat UIs and multimodal preview APIs downscale images to `<= 1024 px`, hiding facial drift, hairline halos, broken jewelry chains, and soft fabric until final delivery.
-
-This skill replaces blind retries with four model-agnostic engineering modules:
+## Architecture (4 Model-Agnostic Modules)
 
 | Module | File | What It Enforces |
 | --- | --- | --- |
-| **Core Workflow & Intake** | [`SKILL.md`](SKILL.md) | 2K iteration vs. 4K final sizing matrix, single-pass (`>= 350 px` face width) vs. regional (`< 220 px`) decision tree, lossless PNG delivery, and headless turnaround sheet hygiene |
+| **Core Workflow & Scaling Rules** | [`SKILL.md`](SKILL.md) | 2K draft vs. 4K/8K/16K target matrix, single-pass (`>= 350 px` face width) vs. regional (`< 220 px`) decision tree, lossless PNG delivery, and headless turnaround sheet hygiene |
 | **8-Module Prompt System** | [`references/prompt-modules.md`](references/prompt-modules.md) | Composable task spines (`Restore`, `Wardrobe`, `Portrait`, `Redraw`, `Region`), facial landmark locks, separate face/body skin layers, and 11 garment/material texture anchors |
 | **Regional Rebuild & QA Gate** | [`references/regional-hd-and-qa.md`](references/regional-hd-and-qa.md) | Semantic tiling with `15%–25%` overlap, coverage check `q = min(W_gen/W_crop, H_gen/H_crop) / S >= 1.0`, local alignment rules, and 8-zone 100% pixel red lines |
 | **Local 1:1 Pixel Inspector** | [`scripts/inspect_hd.py`](scripts/inspect_hd.py) | Zero-dependency `ffprobe` / `ffmpeg` CLI for real decoded metadata, lossless `512–1024 px` native-pixel crops, one-command `2×2` QA contact sheets, and `q` calculation |
@@ -146,21 +161,27 @@ This skill replaces blind retries with four model-agnostic engineering modules:
 
 ## Visual Proof
 
-### 1. Layered Skin Control vs. Common Prompt Failures
+### 1. Why Native Structural Rebuild Beats 4× Upscaling
 
-Facial foundation finish and natural body skin require separate prompt layers. Below is a 100% native-pixel test on the same `2176 × 3808` master portrait comparing layered control (top) against everyday over-sharpening and over-smoothing prompts (bottom):
+Same `640 × 640` eye and beauty-mark crop: standard 4× Bicubic multiplies pixel count by 16 with zero new detail, whereas native high-resolution / regional reconstruction resolves individual lashes, iris fibers, and fine makeup microtexture:
+
+![100% native-pixel three-way comparison on the same 640x640 eye region: downsampled source, 4x Bicubic interpolation, and native high-resolution detail](docs/assets/en/fig1_strategy_compare.png)
+
+### 2. Layered Skin Control vs. Common Prompt Failures
+
+Facial foundation finish and natural body skin require separate prompt layers. Below is a 100% native-pixel test on the same `2176 × 3808` portrait comparing layered control (top) against over-sharpening and over-smoothing prompts (bottom):
 
 ![Four-quadrant 100% native-pixel skin texture comparison: set facial makeup and natural neck skin vs. coarse granular noise and plastic glare](docs/assets/en/fig6_skin_quadrant.png)
 
-### 2. Native 4K Full-Body Pixel Budget & Headless 3-View Reference Sheets
+### 3. Full-Body Pixel Budget & Headless 3-View Reference Sheets
 
-In 9:16 full-body framing, faces span only ~12% of image height, so dropping from native 4K to 2K cuts facial pixel area by 4×. For multi-shot consistency, cropping tiny front/side faces off the 3-view turnaround prevents reference averaging from blurring the sole high-res headshot:
+In 9:16 full-body framing, faces span only ~12% of image height, so dropping from 4K to 2K cuts facial pixel area by 4×. For multi-shot consistency, removing tiny heads from the 3-view turnaround keeps the model focused on the single high-res headshot:
 
 ![Side-by-side production rules: 720P vs 2K vs 4K full-body facial pixel density and single HD headshot plus headless 3-view turnaround sheet](docs/assets/en/fig_2k_vs_4k_and_sheet.png)
 
-### 3. Local 100% Native-Pixel QA Slices (`scripts/inspect_hd.py`)
+### 4. Local 100% Native-Pixel QA Slices (`scripts/inspect_hd.py`)
 
-Never sign off on a downscaled preview. Extract lossless 1:1 native-pixel slices locally and inspect eyes, hairline, fabric weave, and hand-object interactions before delivery:
+Chat UIs downscale previews to `<= 1024 px`, hiding facial drift and fabric softness. Extract lossless 1:1 native-pixel slices locally and inspect every critical zone before delivery:
 
 ![Local scripts/inspect_hd.py 100% native-pixel QA slices on a 2160x3840 lossless PNG](docs/assets/en/fig_qa_slices.png)
 
@@ -222,7 +243,7 @@ python3 scripts/inspect_hd.py --coverage 900 1200 1536 2048 1.5
 
 ```text
 ultra-hd-portrait-skill/
-├── SKILL.md                         # Core workflow, Quick Intake & decision rules
+├── SKILL.md                         # Core workflow, Quick Intake & scaling rules
 ├── references/
 │   ├── prompt-modules.md            # 8-module prompt library & 11 material texture anchors
 │   └── regional-hd-and-qa.md        # Oversampling budget (q >= 1.0), blending & 8-zone QA rubric
@@ -232,8 +253,8 @@ ultra-hd-portrait-skill/
 │   ├── technical-report.md          # Full English technical report
 │   ├── technical-report.zh-CN.md    # Full Simplified Chinese technical report
 │   └── assets/
-│       ├── en/                      # 9 English high-res figures
-│       └── zh/                      # 9 Chinese high-res figures
+│       ├── en/                      # English high-res figures
+│       └── zh/                      # Chinese high-res figures
 ├── README.md                        # English repository homepage
 ├── README.zh-CN.md                  # Simplified Chinese repository homepage
 └── LICENSE                          # MIT

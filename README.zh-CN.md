@@ -2,9 +2,9 @@
 
 # Ultra-HD Portrait Skill
 
-**原生 4K AI 人像超清修复、生成与换装 Agent Skill，内置本地 1:1 实像素验收工具。**
+**想要多清晰就能做多清晰：从 720p 一路拉到 4K / 8K / 16K（`10 MB` → `30 MB` → `100 MB+` 无损 PNG），放大连皮肤纹理、睫毛和发丝都根根分明。**
 
-面向 Claude Code、OpenAI Codex、Cursor、Gemini CLI 与网页端生图工作流，解决插值假高清、塑料磨皮和乱堆提示词诱发的粗糙颗粒。
+给 Claude Code、OpenAI Codex、Cursor、Gemini CLI 与网页端生图用的开源 Agent Skill。靠「语义分区过采样（`q >= 1.0`）+ 本地 1:1 实像素自动质检」打破单次生图 4K 天花板，告别插值假高清、塑料磨皮和乱堆提示词的假毛孔。
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-111827?style=flat-square)](LICENSE)
 [![Agent Skill](https://img.shields.io/badge/Agent_Skill-npx_skills_add-0f766e?style=flat-square)](#快速安装)
@@ -13,24 +13,37 @@
 
 [English](README.md) | **简体中文**
 
-[快速安装](#快速安装) · [功能与实用引导词](#核心功能与实用引导词guide-prompts) · [实拍效果对照](#实拍效果对照) · [完整技术报告](#完整技术报告) · [本地验图工具](#本地-11-实像素验图工具) · [参与贡献](#参与贡献)
+[快速安装](#快速安装) · [如何打破 4K 上限](#为什么原生-4k-还不够如何做到想要多清晰就多清晰) · [常用引导词](#直接复制就能用的-guide-prompts) · [实拍效果对照](#实拍效果对照) · [完整技术报告](#完整技术报告) · [本地验图工具](#本地-11-实像素验图工具)
 
 </div>
 
 <br>
 
-![同一处眼周与泪痣区域的 100% 实像素三联对比：低清原图、Bicubic 插值假高清与原生高像素细节重建](docs/assets/zh/fig1_strategy_compare.png)
+![左全图右三档脸部皮肤与睫毛微距递进对比：1.84 MB 原图、10.85 MB 原生 4K 与 28.11 MB 语义分区过采样成片](docs/assets/zh/fig0_tier_progression.png)
 
-<p align="center"><em>同一张 <code>2176 × 3808</code> 人像的 <code>640 × 640</code> 眼周与泪痣 1:1 原像素切片对比：普通 4× Bicubic 像素翻了 16 倍却零新增细节，只有原生高像素或局部结构重建才能在 100% 放大下保留单根睫毛、虹膜纹理与细腻定妆微纹理。</em></p>
+<p align="center"><em>同一张原图（<code>1189 × 2077</code>，<code>1.84 MB</code> JPEG）的三档真实细节递进实测：<strong>1.84 MB 原图</strong> → <strong>10.85 MB 单次原生 4K</strong>（<code>2176 × 3808</code>）→ <strong>28.11 MB 语义分区过采样大师版</strong>（<code>3680 × 6432</code>，脸部 <code>q = 1.16</code>，按 1:1 原像素直出）。每一档都是真实光学微观细节（单根睫毛、琥珀虹膜放射纹、细腻柔雾定妆微肤质与逆光碎发），绝不靠插值或加噪点虚胖体积。</em></p>
 
 ---
 
 ## 快速安装
 
-适配 **Claude Code**、**OpenAI Codex**、**Cursor**、**Gemini CLI**、**ChatGPT / GPT Image**、**Gemini Image** 以及本地高分辨率生图管线（与底层模型完全解耦）。
+装好之后不用背任何分辨率参数，直接告诉 Agent 你想拉到 **4K / 8K / 16K**，或者直接报目标体积（**10 MB / 30 MB / 100 MB+**）就行：
 
 ```bash
 npx skills add Undertone0809/ultra-hd-portrait-skill
+```
+
+在 **Claude Code**、**OpenAI Codex**、**Cursor** 或 **Gemini CLI** 里直接这样喊它干活：
+
+```text
+# 日常快速高清（~10 MB 原生 4K）
+用 ultra-hd-portrait 把 photo.jpg 超清化到 10 MB 左右的原生 4K 无损 PNG。
+
+# 高密度微观细节（~30 MB 8K 级，日常最推荐，毛孔发丝和衣料织纹肉眼炸裂）
+用 ultra-hd-portrait 把 photo.jpg 走语义分区过采样做到 30 MB 左右的无损 PNG，放大看清皮肤、睫毛和发丝。
+
+# 印刷 / 极致放大级（~100 MB+ 16K 级）
+用 ultra-hd-portrait 把 photo.jpg 拉到 16K（~100 MB 无损 PNG）：按语义拆块、每块严格保证 q >= 1.0、无缝拼回并切 1:1 原像素自检后交付。
 ```
 
 <details>
@@ -57,36 +70,46 @@ git clone https://github.com/Undertone0809/ultra-hd-portrait-skill.git ~/.agents
 
 ---
 
-## 核心功能与实用引导词（Guide Prompts）
+## 为什么原生 4K 还不够？如何做到「想要多清晰就多清晰」
 
-### 核心功能一览
+所有生图模型单次直出都有硬天花板（2K 到 4K）。一张全身照或半身照塞进单张 4K 里，分到人脸上的像素也就几百 px，睫毛容易粘连、皮肤容易发蜡、针织和蕾丝照样糊成一片。而普通超分工具（Bicubic / 传统放大器）只是硬撑像素或糊一层假颗粒，放大看根本经不起推敲。
 
-- **按目标清晰度/体积档位真超清化（`10 MB` / `20–30 MB` 无损 PNG）**：不用死记像素宽高，直接告诉 Agent 你要「10 MB 级原生 4K」还是「25–30 MB 级高密度精修」；Skill 会按需走原生 4K 单次直出或语义分区过采样（`q >= 1.0`），严禁靠插值或塞噪点虚胖体积。
-- **双图权责隔离的参考图换装**：两阶段稳妥换装，严格隔离人物身份/光线与服装材质参考，不把衣服模特的脸带进原人物。
-- **杂志感写真与多镜头角色锁脸**：面部定妆与身体皮纹分层控制、11 类服饰材质微观锚点，以及「单高清大头 + 去头全身三视图」锁脸母表。
-- **本地 1:1 实像素过检**：交付前自动用 `ffprobe` / `ffmpeg` 核对真实分辨率、切出无损原像素切片并拼出 `2×2` 质检图。
-
-### 常用体积档位速查（直接用大白话提需求）
-
-日常最省心的用法就是直接报想要的无损 PNG 清晰度档位，Skill 会按下面的工程路线自动落盘：
-
-| 常用口语目标 | Skill 对应执行路线 | 适用场景 |
-| --- | --- | --- |
-| **`~10 MB` 无损 PNG** | 原生 4K 单次直出（`2160×3840` / `2480×3312`，脸宽 `>= 350 px`） | 日常高清精修、全身穿搭成片、9:16 视频关键帧，零拼接缝风险 |
-| **`~15–20 MB` 无损 PNG** | 语义分区过采样重建（`q >= 1.0`）+ 局部光流配准与 Smoothstep 融合 | 低清老图修复、远景镜子自拍（原图人脸 `< 220 px`） |
-| **`~25–30 MB` 无损 PNG** | 更细粒度的多块语义过采样重建（更高画布倍率下保住 `q >= 1.0`） | 大屏 100% 细看、印刷级底片与深度二次裁切（只靠真实结构细节，绝不靠插值或加噪凑 MB） |
-
-### 直接复制就能用的 Guide Prompts
-
-安装后，在 Claude Code、Codex、Cursor 或网页端直接套用下面任一条即可：
-
-**1. 指定目标体积的真超清化（`10 MB` 原生 4K / `30 MB` 高密度精修）**
+**这套 Skill 把「清晰度」从模型上限变成了按需调节的档位：**
 
 ```text
-用 ultra-hd-portrait 把 photo.png 做成真正的 10 MB 级原生 4K 无损超清 PNG
-（如果原图脸部偏小或需要更高精度，走语义分区过采样做到 25–30 MB 级高密度成片）。
-严格锁死原本五官、视线、神态、柔雾定妆粉感和衣服织纹，严禁靠插值或加噪点虚胖体积，
-交付前必须切 1:1 原像素片验收。
+720p / ~2 MB 原图
+   │
+   ├─► 1. 语义拆块          按头部/眼周、颈肩珠宝、手部、衣料分块（保留 15%–25% 重叠，绝不切穿五官、项链和手指）
+   ├─► 2. 超采样重建        每一块都独享完整的原生 4K 生成预算，硬性保证采样覆盖率 q = min(W_gen/W_crop, H_gen/H_crop) / S >= 1.0
+   ├─► 3. 精准配准融合      几何对齐、局部曝光与白平衡统一，Smoothstep 无缝拼回 4K / 8K / 16K 无损 PNG 母版
+   └─► 4. 1:1 实像素自检    本地调用 scripts/inspect_hd.py 切出原像素切片，逐区查漏、不过线自动局部返工
+```
+
+### 按需拉升清晰度档位表（直接报目标分辨率或 MB 数）
+
+只要说明想要的无损 PNG 体积或分辨率档位，Skill 就会自动走对应的真实工程路径，在任意画布倍率下死守 `q >= 1.0`：
+
+| 你的口语目标 | 典型成品分辨率 | Skill 对应执行路线 | 适用场景 |
+| --- | --- | --- | --- |
+| **`~10 MB` · 原生 4K** | `2160×3840` / `2480×3312` | 原生 4K 单次直出（脸宽 `>= 350 px`） | 日常高清精修、全身穿搭成片、9:16 视频关键帧，速度快且零拼缝风险 |
+| **`~30 MB` · 8K 级（最常用）** | `~3680×6432` | 多块语义分区过采样（`q >= 1.0`）+ 局部配准与 Smoothstep 融合 | 720p 糊图救清、大屏 100% 细看皮肤/睫毛/织纹，效果提升最明显 |
+| **`~100 MB+` · 16K 级** | `~7200×12800+` | 更细粒度的多轮语义分区过采样（每块均守住 `q >= 1.0`） | 印刷级母片、大幅面展示与深度二次局部裁切 |
+
+> **反假高清硬底线**：这里的 `10 MB` / `30 MB` / `100 MB+` 是**真实微观细节密度**的口语指代，绝不是字节灌水。Skill 严禁靠 Bicubic 硬拉、塞人工噪点或 16-bit 填充凑体积，每块必须过 `q >= 1.0` 与 1:1 实像素盲测。
+
+---
+
+## 直接复制就能用的 Guide Prompts
+
+适配 **Claude Code**、**OpenAI Codex**、**Cursor**、**Gemini CLI**、**ChatGPT / GPT Image**、**Gemini Image** 及本地高分辨率生图管线。
+
+**1. 按目标清晰度真超清化（`10 MB` 4K / `30 MB` 8K / `16K`）**
+
+```text
+用 ultra-hd-portrait 把 photo.png 做成 30 MB 左右的 8K 级无损超清 PNG
+（日常快出可改为 10 MB 原生 4K）。按语义分区过采样并守住 q >= 1.0，
+让脸部柔雾底妆微肤质、单根睫毛、逆光发丝和衣服织纹在 1:1 下全部真实清晰。
+严格锁死原本五官和神态，严禁插值或加噪凑体积，交付前必须切 1:1 原像素片验收。
 ```
 
 **2. 参考图换装（两阶段防换脸）**
@@ -121,19 +144,11 @@ git clone https://github.com/Undertone0809/ultra-hd-portrait-skill.git ~/.agents
 
 ---
 
-## 为什么做这个 Skill
-
-日常做「4K AI 人像」最常在三个地方翻车：
-
-1. **像素虚胖假高清**：低清图硬拉 4K/8K，或者提示词里堆砌 `8K, masterpiece, ultra realistic, hyper detailed`，结果要么放大仍是糊团，要么强拉微对比修出满脸粗糙颗粒。
-2. **肤质失真**：把面部定妆和身体皮肤混成一套词写，不是毛孔发糙，就是磨成油腻塑料蜡像。
-3. **缩略图骗眼**：聊天窗口和多模态接口默认把预览图压到 `<= 1024 px`，轻度脸部漂移、发际线白边、断链和衣物发糊在交付前根本看不出来。
-
-本仓库把靠运气的盲盒抽卡改成 4 个确定性工程模块：
+## 核心工程架构（4 个模型无关模块）
 
 | 模块 | 文件 | 解决什么问题 |
 | --- | --- | --- |
-| **主流程与轻量引导** | [`SKILL.md`](SKILL.md) | 2K 迭代与 4K 终稿尺寸表、原生 4K 一次直出（脸宽 `>= 350 px`）vs 分区重建（`< 220 px`）决策树、无损 PNG 交付与去头三视图参考图规范 |
+| **主流程与分级规则** | [`SKILL.md`](SKILL.md) | 2K 迭代与 4K/8K/16K 终稿路线、单次直出（脸宽 `>= 350 px`）vs 分区过采样（`< 220 px`）决策树、无损 PNG 交付与去头三视图规范 |
 | **8 模块 Prompt 词库** | [`references/prompt-modules.md`](references/prompt-modules.md) | 5 类任务骨架（`Restore` / `Wardrobe` / `Portrait` / `Redraw` / `Region`）、五官锚点锁定、面部与身体肤质分层及 11 类服饰材质微观锚点 |
 | **分区预算与 QA 红线** | [`references/regional-hd-and-qa.md`](references/regional-hd-and-qa.md) | `15%–25%` 语义重叠切块、覆盖率公式 `q = min(W_gen/W_crop, H_gen/H_crop) / S >= 1.0`、局部配准约束与 8 区 100% 实像素一票否决清单 |
 | **本地 1:1 验图脚本** | [`scripts/inspect_hd.py`](scripts/inspect_hd.py) | 零 Python 第三方依赖，调用本地 `ffprobe` / `ffmpeg` 核对真实解码参数、导出无损 `512–1024 px` 原像素切片、一键拼 `2×2` 质检图与核算 `q` |
@@ -142,21 +157,27 @@ git clone https://github.com/Undertone0809/ultra-hd-portrait-skill.git ~/.agents
 
 ## 实拍效果对照
 
-### 1. 分层控肤正例 vs 两类常见坏词翻车实测
+### 1. 真结构重建 vs 普通 4× 插值放大
+
+同一块 `640 × 640` 眼周与泪痣 1:1 切片：普通 4× Bicubic 像素翻了 16 倍却零新增细节，只有原生高像素或局部结构重建能保住单根睫毛、虹膜纹理与细腻底妆微纹理：
+
+![同一处眼周与泪痣区域的 100% 实像素三联对比：低清原图、Bicubic 插值假高清与原生高像素细节重建](docs/assets/zh/fig1_strategy_compare.png)
+
+### 2. 分层控肤正例 vs 两类常见坏词翻车实测
 
 化了妆的面部与下颌以下的身体皮肤必须分层控制。下图基于同一张 `2176 × 3808` 母片做 100% 原像素实测，对比正确分层写法（上排）与日常乱堆锐化词/磨皮词诱发的典型失真（下排）：
 
 ![同一人物 100% 局部皮肤质感与高光控制四象限实测对照](docs/assets/zh/fig6_skin_quadrant.png)
 
-### 2. 全身 4K 脸部像素密度与「去头三视图」锁脸母表
+### 3. 全身 4K 脸部像素密度与「去头三视图」锁脸母表
 
 9:16 全身照里人脸只占画高约 12%，整图从 4K 降到 2K 会让脸部像素面积直接缩水 4 倍。做多套换装或视频锁脸时，裁掉正/侧全身小人头、只留左侧唯一高清正面大头，可避免模型对多张模糊小脸取平均把大头一起拖糊：
 
 ![9:16 全身景别 720P vs 2K vs 4K 脸部像素密度与单高清大头加无头三视图锁脸角色母表](docs/assets/zh/fig_2k_vs_4k_and_sheet.png)
 
-### 3. 本地 1:1 实像素切片过检（`scripts/inspect_hd.py`）
+### 4. 本地 1:1 实像素切片过检（`scripts/inspect_hd.py`）
 
-绝不凭压缩预览图交付。本地直接切出原像素切片，逐块核验眼部睫毛、发际线碎发、织纹材质与手部交互：
+聊天窗口默认把图压到 `<= 1024 px`，轻度脸部漂移和衣物发糊根本看不出来。交付前由本地脚本直接切出原像素切片，逐块核验眼部睫毛、发际线碎发、织纹材质与手部交互：
 
 ![scripts/inspect_hd.py 100% 实像素质检切片实录](docs/assets/zh/fig_qa_slices.png)
 
@@ -168,8 +189,8 @@ git clone https://github.com/Undertone0809/ultra-hd-portrait-skill.git ~/.agents
 
 | 语言版本 | 报告入口 | 配套配图 |
 | --- | --- | --- |
-| **简体中文** | **[`docs/technical-report.zh-CN.md`](docs/technical-report.zh-CN.md)** | 全套 9 张中文高清图（`docs/assets/zh/`） |
-| **English** | **[`docs/technical-report.md`](docs/technical-report.md)** | 全套 9 张英文高清图（`docs/assets/en/`） |
+| **简体中文** | **[`docs/technical-report.zh-CN.md`](docs/technical-report.zh-CN.md)** | 全套高清中文配图（`docs/assets/zh/`） |
+| **English** | **[`docs/technical-report.md`](docs/technical-report.md)** | 全套高清英文配图（`docs/assets/en/`） |
 
 ---
 
@@ -218,7 +239,7 @@ python3 scripts/inspect_hd.py --coverage 900 1200 1536 2048 1.5
 
 ```text
 ultra-hd-portrait-skill/
-├── SKILL.md                         # 核心工作流、轻量引导与实操决策规则
+├── SKILL.md                         # 核心工作流、轻量引导与分级缩放规则
 ├── references/
 │   ├── prompt-modules.md            # 8 模块 Prompt 积木与 11 类材质纹理锚点库
 │   └── regional-hd-and-qa.md        # 分区覆盖率预算（q >= 1.0）、融合规范与 8 区 QA 红线
@@ -228,8 +249,8 @@ ultra-hd-portrait-skill/
 │   ├── technical-report.md          # 英文完整技术报告
 │   ├── technical-report.zh-CN.md    # 简体中文完整技术报告
 │   └── assets/
-│       ├── en/                      # 英文版 9 张高清配图
-│       └── zh/                      # 中文版 9 张高清配图
+│       ├── en/                      # 英文版高清配图
+│       └── zh/                      # 中文版高清配图
 ├── README.md                        # 英文仓库首页
 ├── README.zh-CN.md                  # 简体中文仓库首页
 └── LICENSE                          # MIT
