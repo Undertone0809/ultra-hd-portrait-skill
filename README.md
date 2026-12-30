@@ -1,42 +1,42 @@
+<div align="center">
+
 # Ultra-HD Portrait Skill
 
-An agent skill for generating, restoring, and transferring wardrobes on portraits at true native ultra-high resolution—without fake upscaling, plastic smoothing, or coarse synthetic pores.
+**Native 4K AI portrait restoration, generation, and wardrobe transfer with 100% native-pixel QA.**
 
-> **Technical Report:** [English](docs/technical-report.md) | [简体中文](docs/technical-report.zh-CN.md)
+Model-agnostic workflow for Claude Code, OpenAI Codex, Cursor, Gemini CLI, and web image tools to stop fake upscaling, plastic smoothing, and gritty synthetic grain.
 
-Works across **Claude Code**, **OpenAI Codex**, **Cursor**, **Gemini CLI**, **ChatGPT / GPT Image**, **Gemini Image**, and local image pipelines.
+[![License: MIT](https://img.shields.io/badge/License-MIT-111827?style=flat-square)](LICENSE)
+[![Agent Skill](https://img.shields.io/badge/Agent_Skill-npx_skills_add-0f766e?style=flat-square)](#quick-start)
+[![Technical Report](https://img.shields.io/badge/Technical_Report-EN_%7C_%E4%B8%AD%E6%96%87-1d4ed8?style=flat-square)](#technical-report)
+[![Zero Python Deps](https://img.shields.io/badge/QA_Script-Python_Stdlib_%2B_FFmpeg-334155?style=flat-square)](#local-100-pixel-qa-helper)
 
-## Why This Skill Exists
+**English** | [简体中文](README.zh-CN.md)
 
-Most "4K" AI portrait workflows fail in predictable ways:
+[Quick Start](#quick-start) · [Visual Proof](#visual-proof) · [Technical Report](#technical-report) · [Usage Prompts](#usage-prompts) · [QA Script](#local-100-pixel-qa-helper) · [Contributing](#contributing)
 
-- **Fake resolution:** resizing a soft image or spamming `8K, masterpiece, ultra realistic` adds harsh edge halos instead of real hair strands, eyelashes, or fabric weave.
-- **Skin artifacts:** mixing facial makeup cues with body skin cues creates either cratered synthetic pores or waxy airbrushed plastic.
-- **Thumbnail blindness:** reviewing a downscaled preview (<= 1024 px) hides facial drift, broken jewelry chains, and blurry garments.
+</div>
 
-This skill replaces guesswork with four concrete engineering rules:
+<br>
 
-1. **Native High-Resolution Parameters** — aspect-ratio sizing matrix (2K iteration / 4K final), lossless PNG delivery, headshot + headless 3-view turnaround sheet hygiene, and strict reference-role separation.
-2. **8-Module Prompt System** — composable task spines (`Restore`, `Wardrobe`, `Portrait`, `Redraw`, `Region`), facial landmark anchors, separate face/body skin finish modules, and 11 material-specific micro-texture anchors.
-3. **Regional Oversampling Coverage (`q >= 1.0`)** — practical single-pass vs. regional thresholds (`>= 350 px` face width single-pass native 4K; `< 220 px` semantic regional rebuild), 15%–25% overlap, and a quantitative coverage check `q = min(W_gen / W_crop, H_gen / H_crop) / S >= 1.0`.
-4. **100% Native-Pixel Crop QA Gate** — a zero-dependency Python helper (`scripts/inspect_hd.py`) that probes exact decoded dimensions, extracts lossless 1:1 PNG crops, and optionally stitches a 2x2 native-pixel contact sheet for 8-zone visual verification before delivery.
+![100% native-pixel three-way comparison on the same 640x640 eye region: downsampled source, 4x Bicubic interpolation, and native high-resolution detail](docs/assets/en/fig1_strategy_compare.png)
 
-## Technical Report
+<p align="center"><em>Same <code>640 × 640</code> eye and beauty-mark crop from a <code>2176 × 3808</code> portrait. Standard 4× Bicubic multiplies pixel count by 16 with zero new detail; native high-resolution or regional structural rebuild preserves individual lashes, iris fibers, and fine makeup microtexture.</em></p>
 
-This repository ships with the full bilingual engineering report documenting the methodology, empirical 1:1 native-pixel comparisons, semantic tile partitioning and regional sampling coverage (`q`), local registration and Smoothstep blending parameters, positive vs. failure-mode skin prompt tests, field rules for native 4K full-body shoots and single-headshot plus headless 3-view character sheets, and the 12-item QA checklist with automatic-rejection red lines:
+---
 
-- **[English Technical Report](docs/technical-report.md)** — complete report with the full English figure set (`docs/assets/en/`).
-- **[简体中文技术报告](docs/technical-report.zh-CN.md)** — 完整中文技术报告，附全套中文实测与架构配图（`docs/assets/zh/`）。
+## Quick Start
 
-## Installation
-
-### Option 1: One-Command Install via `skills` CLI (Recommended)
+Works with **Claude Code**, **OpenAI Codex**, **Cursor**, **Gemini CLI**, **ChatGPT / GPT Image**, **Gemini Image**, and local high-resolution image pipelines.
 
 ```bash
 npx skills add Undertone0809/ultra-hd-portrait-skill
 ```
 
-### Option 2: Manual Install (Claude Code / Codex / Universal `.agents`)
+<details>
+<summary><strong>Manual clone (Claude Code / Codex / .agents) & Web Chat setup</strong></summary>
+
+### Manual Install
 
 ```bash
 # Claude Code
@@ -45,48 +45,105 @@ git clone https://github.com/Undertone0809/ultra-hd-portrait-skill.git ~/.claude
 # OpenAI Codex
 git clone https://github.com/Undertone0809/ultra-hd-portrait-skill.git ~/.codex/skills/ultra-hd-portrait
 
-# Shared agents directory
+# Shared .agents directory
 git clone https://github.com/Undertone0809/ultra-hd-portrait-skill.git ~/.agents/skills/ultra-hd-portrait
 ```
 
-### Option 3: Web Chat (ChatGPT / Gemini / Claude Web)
+### Web Chat (ChatGPT / Gemini / Claude Web)
 
-Upload `SKILL.md` together with `references/prompt-modules.md` and `references/regional-hd-and-qa.md` to your project or conversation instructions, then describe your portrait task.
+Download [`SKILL.md`](SKILL.md), [`references/prompt-modules.md`](references/prompt-modules.md), and [`references/regional-hd-and-qa.md`](references/regional-hd-and-qa.md), then attach them to your conversation or Project knowledge base.
 
-## Quick Usage Examples
+</details>
 
-Once installed, prompt your agent naturally. The skill includes a lightweight intake with sensible defaults so it will not stall on trivial details:
+---
 
-- **Native photo restoration:**
-  > Use `ultra-hd-portrait` to restore `portrait.png` at native 4K (`3:4`), keeping her exact expression, natural set-makeup skin finish, and knit sweater texture. Verify 100% pixel crops before delivering.
-- **Reference wardrobe transfer:**
-  > Use `ultra-hd-portrait` to put the silk blouse from `outfit.png` onto the subject in `subject.png` (`9:16`, 4K). Keep `subject.png`'s exact face, hands, and lighting, and inspect 100% crops of face, collar, and cuffs.
-- **Editorial portrait generation:**
-  > Use `ultra-hd-portrait` to generate a `2:3` editorial window-light portrait with bare natural skin texture and woven linen fabric detail, then run the 8-zone 100% QA check.
-- **Pose / scene redraw:**
-  > Use `ultra-hd-portrait` to redraw `subject.png` in a sunlit cafe setting while strictly preserving her facial landmarks, hair part side, and accessories.
+## Why This Skill Exists
 
-## Local 100% Pixel QA Helper (`scripts/inspect_hd.py`)
+Most "4K" AI portrait workflows break down in three predictable ways:
 
-Requires **Python 3.9+** and **`ffmpeg` / `ffprobe`** in `PATH` (zero third-party Python dependencies).
+1. **Fake resolution:** upscaling a soft image or stuffing `8K, masterpiece, ultra realistic, hyper detailed` produces oversized blur or gritty micro-contrast instead of real hair strands, eyelashes, and weave structure.
+2. **Broken skin texture:** mixing facial makeup prompts with body skin prompts either forces rough synthetic pores or melts skin into greasy wax.
+3. **Thumbnail blindness:** chat UIs and multimodal preview APIs downscale images to `<= 1024 px`, hiding facial drift, hairline halos, broken jewelry chains, and soft fabric until final delivery.
+
+This skill replaces blind retries with four model-agnostic engineering modules:
+
+| Module | File | What It Enforces |
+| --- | --- | --- |
+| **Core Workflow & Intake** | [`SKILL.md`](SKILL.md) | 2K iteration vs. 4K final sizing matrix, single-pass (`>= 350 px` face width) vs. regional (`< 220 px`) decision tree, lossless PNG delivery, and headless turnaround sheet hygiene |
+| **8-Module Prompt System** | [`references/prompt-modules.md`](references/prompt-modules.md) | Composable task spines (`Restore`, `Wardrobe`, `Portrait`, `Redraw`, `Region`), facial landmark locks, separate face/body skin layers, and 11 garment/material texture anchors |
+| **Regional Rebuild & QA Gate** | [`references/regional-hd-and-qa.md`](references/regional-hd-and-qa.md) | Semantic tiling with `15%–25%` overlap, coverage check `q = min(W_gen/W_crop, H_gen/H_crop) / S >= 1.0`, local alignment rules, and 8-zone 100% pixel red lines |
+| **Local 1:1 Pixel Inspector** | [`scripts/inspect_hd.py`](scripts/inspect_hd.py) | Zero-dependency `ffprobe` / `ffmpeg` CLI for real decoded metadata, lossless `512–1024 px` native-pixel crops, one-command `2×2` QA contact sheets, and `q` calculation |
+
+---
+
+## Visual Proof
+
+### 1. Layered Skin Control vs. Common Prompt Failures
+
+Facial foundation finish and natural body skin require separate prompt layers. Below is a 100% native-pixel test on the same `2176 × 3808` master portrait comparing layered control (top) against everyday over-sharpening and over-smoothing prompts (bottom):
+
+![Four-quadrant 100% native-pixel skin texture comparison: set facial makeup and natural neck skin vs. coarse granular noise and plastic glare](docs/assets/en/fig6_skin_quadrant.png)
+
+### 2. Native 4K Full-Body Pixel Budget & Headless 3-View Reference Sheets
+
+In 9:16 full-body framing, faces span only ~12% of image height, so dropping from native 4K to 2K cuts facial pixel area by 4×. For multi-shot consistency, cropping tiny front/side faces off the 3-view turnaround prevents reference averaging from blurring the sole high-res headshot:
+
+![Side-by-side production rules: 720P vs 2K vs 4K full-body facial pixel density and single HD headshot plus headless 3-view turnaround sheet](docs/assets/en/fig_2k_vs_4k_and_sheet.png)
+
+### 3. Local 100% Native-Pixel QA Slices (`scripts/inspect_hd.py`)
+
+Never sign off on a downscaled preview. Extract lossless 1:1 native-pixel slices locally and inspect eyes, hairline, fabric weave, and hand-object interactions before delivery:
+
+![Local scripts/inspect_hd.py 100% native-pixel QA slices on a 2160x3840 lossless PNG](docs/assets/en/fig_qa_slices.png)
+
+---
+
+## Technical Report
+
+Read the full engineering report behind this repository, including empirical restoration coordinates, the sampling coverage ratio `q`, multi-scale optical-flow and Smoothstep blending parameters, complete prompt blocks, 12-item QA checklist, 7 auto-reject red lines, and effective delivery cost analysis:
+
+| Language | Document | Included Figures |
+| --- | --- | --- |
+| **English** | **[`docs/technical-report.md`](docs/technical-report.md)** | 9 English figures (`docs/assets/en/`) |
+| **简体中文** | **[`docs/technical-report.zh-CN.md`](docs/technical-report.zh-CN.md)** | 9 Chinese figures (`docs/assets/zh/`) |
+
+---
+
+## Usage Prompts
+
+Once installed, prompt your coding or creative agent naturally. The skill runs a short lightweight intake with sensible defaults so it never stalls on minor options:
+
+| Task | Example Prompt |
+| --- | --- |
+| **Native restoration** | `Use ultra-hd-portrait to restore portrait.png at native 4K (3:4), keeping her exact expression, satin-matte makeup finish, and ribbed knit texture. Inspect 100% pixel crops before delivering.` |
+| **Wardrobe transfer** | `Use ultra-hd-portrait to put the silk blouse from outfit.png onto the subject in subject.png (9:16, 4K). Lock subject.png's exact face, hands, and lighting, and verify 100% crops of face, collar, and cuffs.` |
+| **Editorial portrait** | `Use ultra-hd-portrait to generate a 2:3 window-light editorial portrait with bare natural skin texture and woven linen detail, then run the 8-zone 100% QA check.` |
+| **Scene / pose redraw** | `Use ultra-hd-portrait to redraw subject.png in a sunlit cafe while preserving her exact facial landmarks, hair part side, and pearl accessories.` |
+
+---
+
+## Local 100% Pixel QA Helper
+
+[`scripts/inspect_hd.py`](scripts/inspect_hd.py) requires **Python 3.9+** and **`ffmpeg` / `ffprobe`** in `PATH`, with zero third-party Python packages.
 
 ```bash
 # 1. Inspect real decoded resolution, pixel format, and file size
 python3 scripts/inspect_hd.py --file ./output.png
 
-# 2. Extract lossless 1:1 PNG crops (768x768 default) and stitch a 2x2 QA contact sheet in one command
+# 2. Extract lossless 1:1 PNG crops (768x768 default) and stitch a 2x2 QA contact sheet
 python3 scripts/inspect_hd.py --file ./output.png --out-dir ./qa_crops \
   --presets face,upper,lower,center --contact-sheet ./qa_crops/contact_sheet.png
 
-# 3. Extract custom coordinates (WxH+X+Y), customize preset window size (512-1024 px), or output only a contact sheet
+# 3. Extract custom coordinates (WxH+X+Y) or output a standalone contact sheet
 python3 scripts/inspect_hd.py --file ./output.png --window 1024 \
-  --presets face,upper --rois 768x768+640+320 --contact-sheet ./qa_contact_sheet.png
+  --presets face,upper --rois 560x420+840+330 --contact-sheet ./qa_contact_sheet.png
 
-# 4. Check regional oversampling coverage q = min(W_gen/W_crop, H_gen/H_crop) / S before compositing
+# 4. Verify regional oversampling coverage q = min(W_gen/W_crop, H_gen/H_crop) / S
 python3 scripts/inspect_hd.py --coverage 900 1200 1536 2048 1.5
 ```
 
-Example JSON output:
+<details>
+<summary><strong>Example JSON output</strong></summary>
 
 ```json
 {
@@ -102,13 +159,17 @@ Example JSON output:
 }
 ```
 
+</details>
+
+---
+
 ## Repository Structure
 
 ```text
 ultra-hd-portrait-skill/
-├── SKILL.md                         # Core skill instructions, Quick Intake & 5-step workflow
+├── SKILL.md                         # Core workflow, Quick Intake & decision rules
 ├── references/
-│   ├── prompt-modules.md            # 8-module prompt library & 11 material anchors
+│   ├── prompt-modules.md            # 8-module prompt library & 11 material texture anchors
 │   └── regional-hd-and-qa.md        # Oversampling budget (q >= 1.0), blending & 8-zone QA rubric
 ├── scripts/
 │   └── inspect_hd.py                # Zero-dependency ffprobe/ffmpeg 1:1 pixel QA helper
@@ -116,16 +177,26 @@ ultra-hd-portrait-skill/
 │   ├── technical-report.md          # Full English technical report
 │   ├── technical-report.zh-CN.md    # Full Simplified Chinese technical report
 │   └── assets/
-│       ├── en/                      # 9 English high-res figures for technical-report.md
-│       └── zh/                      # 9 Chinese high-res figures for technical-report.zh-CN.md
-├── README.md
+│       ├── en/                      # 9 English high-res figures
+│       └── zh/                      # 9 Chinese high-res figures
+├── README.md                        # English repository homepage
+├── README.zh-CN.md                  # Simplified Chinese repository homepage
 └── LICENSE                          # MIT
 ```
 
-## License
+---
 
-MIT — see [LICENSE](LICENSE).
+## Contributing
 
-## Community
+Focused pull requests and issue reports are welcome, especially:
+
+- Tested positive and negative prompt anchors for additional fabrics, jewelry, lighting setups, or skin finishes
+- Reproducible failure counterexamples with 100% native-pixel crops
+- Provider-specific parameter notes for new native high-resolution image models
+- Improvements to `scripts/inspect_hd.py` while keeping zero third-party Python dependencies
+
+## License & Community
+
+Released under the **MIT License**. See [LICENSE](LICENSE).
 
 [![LINUX DO](https://img.shields.io/badge/LINUX_DO-Community-111827?style=flat-square)](https://linux.do) · [LINUX DO](https://linux.do)

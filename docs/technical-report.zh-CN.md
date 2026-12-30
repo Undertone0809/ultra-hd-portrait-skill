@@ -1,6 +1,6 @@
 # 技术报告：AI 人像超清修复与生成的工程化实践
 
-> **语言版本：** [English](technical-report.md) | **简体中文** · [← 返回仓库 README](../README.md)
+> **语言版本：** [English](technical-report.md) | **简体中文** · [← 返回中文 README](../README.zh-CN.md)
 
 本报告完整记录开源项目 [`ultra-hd-portrait-skill`](../README.md) 背后的方法论、实测数据、失败反例与质检边界。
 
