@@ -2,6 +2,8 @@
 
 An agent skill for generating, restoring, and transferring wardrobes on portraits at true native ultra-high resolution—without fake upscaling, plastic smoothing, or coarse synthetic pores.
 
+> **Technical Report:** [English](docs/technical-report.md) | [简体中文](docs/technical-report.zh-CN.md)
+
 Works across **Claude Code**, **OpenAI Codex**, **Cursor**, **Gemini CLI**, **ChatGPT / GPT Image**, **Gemini Image**, and local image pipelines.
 
 ## Why This Skill Exists
@@ -18,6 +20,13 @@ This skill replaces guesswork with four concrete engineering rules:
 2. **8-Module Prompt System** — composable task spines (`Restore`, `Wardrobe`, `Portrait`, `Redraw`, `Region`), facial landmark anchors, separate face/body skin finish modules, and 11 material-specific micro-texture anchors.
 3. **Regional Oversampling Coverage (`q >= 1.0`)** — practical single-pass vs. regional thresholds (`>= 350 px` face width single-pass native 4K; `< 220 px` semantic regional rebuild), 15%–25% overlap, and a quantitative coverage check `q = min(W_gen / W_crop, H_gen / H_crop) / S >= 1.0`.
 4. **100% Native-Pixel Crop QA Gate** — a zero-dependency Python helper (`scripts/inspect_hd.py`) that probes exact decoded dimensions, extracts lossless 1:1 PNG crops, and optionally stitches a 2x2 native-pixel contact sheet for 8-zone visual verification before delivery.
+
+## Technical Report
+
+This repository ships with the full bilingual engineering report documenting the methodology, empirical 1:1 native-pixel comparisons, semantic tile partitioning and regional sampling coverage (`q`), local registration and Smoothstep blending parameters, positive vs. failure-mode skin prompt tests, field rules for native 4K full-body shoots and single-headshot plus headless 3-view character sheets, and the 12-item QA checklist with automatic-rejection red lines:
+
+- **[English Technical Report](docs/technical-report.md)** — complete report with the full English figure set (`docs/assets/en/`).
+- **[简体中文技术报告](docs/technical-report.zh-CN.md)** — 完整中文技术报告，附全套中文实测与架构配图（`docs/assets/zh/`）。
 
 ## Installation
 
@@ -103,6 +112,12 @@ ultra-hd-portrait-skill/
 │   └── regional-hd-and-qa.md        # Oversampling budget (q >= 1.0), blending & 8-zone QA rubric
 ├── scripts/
 │   └── inspect_hd.py                # Zero-dependency ffprobe/ffmpeg 1:1 pixel QA helper
+├── docs/
+│   ├── technical-report.md          # Full English technical report
+│   ├── technical-report.zh-CN.md    # Full Simplified Chinese technical report
+│   └── assets/
+│       ├── en/                      # 9 English high-res figures for technical-report.md
+│       └── zh/                      # 9 Chinese high-res figures for technical-report.zh-CN.md
 ├── README.md
 └── LICENSE                          # MIT
 ```
