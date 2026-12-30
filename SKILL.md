@@ -47,6 +47,15 @@ Before prompting, check whether the user already specified these five items. If 
 
 > If your active model uses fixed resolution tiers instead of arbitrary dimensions, choose the closest native high-resolution tier with matching orientation—do not upscale a low-resolution output afterward and label it 4K.
 
+#### File-Size Shorthand (`~10 MB` / `~20–30 MB`)
+
+When a user asks for a `~10 MB`, `~15–20 MB`, or `~25–30 MB` lossless PNG, treat it as an **effective detail-density target**, never a byte-padding quota:
+
+- **`~10 MB` lossless PNG** -> single-pass native 4K (`2160x3840` / `2480x3312`) when face width `>= 350 px`.
+- **`~15–20 MB` lossless PNG** -> semantic regional oversampling (`q >= 1.0`) with local registration and Smoothstep blending for low-res sources (`< 220 px` face width).
+- **`~25–30 MB` lossless PNG** -> finer multi-tile regional oversampling maintaining `q >= 1.0` at a higher target canvas scale.
+- **Never** fake file size via bicubic upscaling, synthetic noise injection, or 16-bit padding (consistent with P3).
+
 ### Reference Image Hygiene
 
 1. **Assign explicit roles at the start of the prompt** so outfit or style references never overwrite facial geometry.

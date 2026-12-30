@@ -13,7 +13,7 @@ Model-agnostic workflow for Claude Code, OpenAI Codex, Cursor, Gemini CLI, and w
 
 **English** | [简体中文](README.zh-CN.md)
 
-[Quick Start](#quick-start) · [Visual Proof](#visual-proof) · [Technical Report](#technical-report) · [Usage Prompts](#usage-prompts) · [QA Script](#local-100-pixel-qa-helper) · [Contributing](#contributing)
+[Quick Start](#quick-start) · [Features & Guide Prompts](#features--guide-prompts) · [Visual Proof](#visual-proof) · [Technical Report](#technical-report) · [QA Script](#local-100-pixel-qa-helper) · [Contributing](#contributing)
 
 </div>
 
@@ -54,6 +54,61 @@ git clone https://github.com/Undertone0809/ultra-hd-portrait-skill.git ~/.agents
 Download [`SKILL.md`](SKILL.md), [`references/prompt-modules.md`](references/prompt-modules.md), and [`references/regional-hd-and-qa.md`](references/regional-hd-and-qa.md), then attach them to your conversation or Project knowledge base.
 
 </details>
+
+---
+
+## Features & Guide Prompts
+
+### Core Capabilities
+
+- **Target-Size Ultra-HD Restoration (`10 MB` to `30 MB` lossless PNG):** ask directly for a `~10 MB` native 4K master or a `~20–30 MB` high-density regional rebuild; the skill scales pixel budget through native 4K or semantic oversampling (`q >= 1.0`) rather than inflating bytes with interpolation or noise.
+- **Identity-Locked Reference Wardrobe Transfer:** two-stage outfit swap that isolates `Reference 1` (face, body, hands, lighting) from `Reference 2` (garment cut and fabric).
+- **Editorial Portraits & Multi-Shot Consistency:** layered face/body skin modules, 11 material texture anchors, and the "single HD headshot + headless 3-view turnaround" character sheet method.
+- **Automated 100% Native-Pixel QA:** local `ffprobe` / `ffmpeg` crop extraction and `2×2` contact sheet inspection before sign-off.
+
+### Practical Size-Tier Shorthand
+
+Many users prefer specifying a target PNG size (`10 MB` or `30 MB`) instead of memorizing pixel dimensions. The skill maps that shorthand to true effective detail tiers:
+
+| Target Shorthand | Recommended Execution Path | Typical Use Case |
+| --- | --- | --- |
+| **`~10 MB` lossless PNG** | Single-pass native 4K (`2160×3840` / `2480×3312`, face width `>= 350 px`) | Fast daily portrait restoration, lookbook finals, and 9:16 video keyframes with zero compositing seams |
+| **`~15–20 MB` lossless PNG** | Semantic regional rebuild (`q >= 1.0`) + local optical-flow alignment & Smoothstep blend | Restoring low-res old photos or distant selfies where the original face is `< 220 px` |
+| **`~25–30 MB` lossless PNG** | Finer multi-tile regional oversampling (`q >= 1.0` at higher canvas scale) | Large-monitor close inspection, print masters, and heavy-crop retouching (strictly real structural detail; never fake byte padding) |
+
+### Copy-Paste Guide Prompts
+
+Once installed, copy and adapt any of these prompts directly in Claude Code, Codex, Cursor, or web chat:
+
+**1. Target-Size Ultra-HD Restoration (`~10 MB` native 4K or `~30 MB` high-density master)**
+
+```text
+Use ultra-hd-portrait to restore photo.png into a true ~10 MB native 4K lossless PNG (or run semantic regional oversampling to reach a ~25–30 MB high-density master if the source face is small). Preserve the exact face, gaze, expression, satin-matte makeup finish, and fabric weave. Never inflate file size via interpolation or synthetic noise; inspect 100% native-pixel crops before delivering.
+```
+
+**2. Reference Wardrobe Transfer (Two-Stage Safe)**
+
+```text
+Use ultra-hd-portrait to put the silk blouse from outfit.png onto the subject in subject.png (9:16, ~10 MB native 4K PNG). Keep subject.png's exact face, hands, body proportions, and lighting, and verify 100% native-pixel crops of the face, collar, hands, and cuffs.
+```
+
+**3. Editorial Portrait or Headless 3-View Character Sheet**
+
+```text
+Use ultra-hd-portrait to generate a 2:3 window-light editorial portrait (~10 MB native 4K PNG) with natural bare skin texture and visible woven linen fibers, or build a single HD headshot plus headless 3-view turnaround sheet for multi-shot consistency, then run the 8-zone 100% QA check.
+```
+
+**4. Identity-Locked Pose / Scene Redraw**
+
+```text
+Use ultra-hd-portrait to redraw subject.png in a sunlit cafe at native 4K while strictly preserving her facial landmarks, beauty mark, hair part side, and pearl accessories.
+```
+
+**5. Audit Any Existing AI Portrait at 100% Native Pixels**
+
+```text
+Use ultra-hd-portrait to inspect output.png locally with scripts/inspect_hd.py (build a 2x2 1:1 contact sheet) and report whether it passes the 8-zone QA red lines or needs targeted regional rework.
+```
 
 ---
 
@@ -106,19 +161,6 @@ Read the full engineering report behind this repository, including empirical res
 | --- | --- | --- |
 | **English** | **[`docs/technical-report.md`](docs/technical-report.md)** | 9 English figures (`docs/assets/en/`) |
 | **简体中文** | **[`docs/technical-report.zh-CN.md`](docs/technical-report.zh-CN.md)** | 9 Chinese figures (`docs/assets/zh/`) |
-
----
-
-## Usage Prompts
-
-Once installed, prompt your coding or creative agent naturally. The skill runs a short lightweight intake with sensible defaults so it never stalls on minor options:
-
-| Task | Example Prompt |
-| --- | --- |
-| **Native restoration** | `Use ultra-hd-portrait to restore portrait.png at native 4K (3:4), keeping her exact expression, satin-matte makeup finish, and ribbed knit texture. Inspect 100% pixel crops before delivering.` |
-| **Wardrobe transfer** | `Use ultra-hd-portrait to put the silk blouse from outfit.png onto the subject in subject.png (9:16, 4K). Lock subject.png's exact face, hands, and lighting, and verify 100% crops of face, collar, and cuffs.` |
-| **Editorial portrait** | `Use ultra-hd-portrait to generate a 2:3 window-light editorial portrait with bare natural skin texture and woven linen detail, then run the 8-zone 100% QA check.` |
-| **Scene / pose redraw** | `Use ultra-hd-portrait to redraw subject.png in a sunlit cafe while preserving her exact facial landmarks, hair part side, and pearl accessories.` |
 
 ---
 
