@@ -83,31 +83,44 @@ Once installed, copy and adapt any of these prompts directly in Claude Code, Cod
 **1. Target-Size Ultra-HD Restoration (`~10 MB` native 4K or `~30 MB` high-density master)**
 
 ```text
-Use ultra-hd-portrait to restore photo.png into a true ~10 MB native 4K lossless PNG (or run semantic regional oversampling to reach a ~25–30 MB high-density master if the source face is small). Preserve the exact face, gaze, expression, satin-matte makeup finish, and fabric weave. Never inflate file size via interpolation or synthetic noise; inspect 100% native-pixel crops before delivering.
+Use ultra-hd-portrait to restore photo.png into a true ~10 MB native 4K lossless PNG
+(or run semantic regional oversampling to reach a ~25–30 MB high-density master if the
+source face is small). Preserve the exact face, gaze, expression, satin-matte makeup
+finish, and fabric weave. Never inflate file size via interpolation or synthetic noise;
+inspect 100% native-pixel crops before delivering.
 ```
 
 **2. Reference Wardrobe Transfer (Two-Stage Safe)**
 
 ```text
-Use ultra-hd-portrait to put the silk blouse from outfit.png onto the subject in subject.png (9:16, ~10 MB native 4K PNG). Keep subject.png's exact face, hands, body proportions, and lighting, and verify 100% native-pixel crops of the face, collar, hands, and cuffs.
+Use ultra-hd-portrait to put the silk blouse from outfit.png onto the subject in
+subject.png (9:16, ~10 MB native 4K PNG). Keep subject.png's exact face, hands,
+body proportions, and lighting, and verify 100% native-pixel crops of the face,
+collar, hands, and cuffs.
 ```
 
 **3. Editorial Portrait or Headless 3-View Character Sheet**
 
 ```text
-Use ultra-hd-portrait to generate a 2:3 window-light editorial portrait (~10 MB native 4K PNG) with natural bare skin texture and visible woven linen fibers, or build a single HD headshot plus headless 3-view turnaround sheet for multi-shot consistency, then run the 8-zone 100% QA check.
+Use ultra-hd-portrait to generate a 2:3 window-light editorial portrait (~10 MB native
+4K PNG) with natural bare skin texture and visible woven linen fibers, or build a single
+HD headshot plus headless 3-view turnaround sheet for multi-shot consistency, then run
+the 8-zone 100% QA check.
 ```
 
 **4. Identity-Locked Pose / Scene Redraw**
 
 ```text
-Use ultra-hd-portrait to redraw subject.png in a sunlit cafe at native 4K while strictly preserving her facial landmarks, beauty mark, hair part side, and pearl accessories.
+Use ultra-hd-portrait to redraw subject.png in a sunlit cafe at native 4K while strictly
+preserving her facial landmarks, beauty mark, hair part side, and pearl accessories.
 ```
 
 **5. Audit Any Existing AI Portrait at 100% Native Pixels**
 
 ```text
-Use ultra-hd-portrait to inspect output.png locally with scripts/inspect_hd.py (build a 2x2 1:1 contact sheet) and report whether it passes the 8-zone QA red lines or needs targeted regional rework.
+Use ultra-hd-portrait to inspect output.png locally with scripts/inspect_hd.py (build a
+2x2 1:1 contact sheet) and report whether it passes the 8-zone QA red lines or needs
+targeted regional rework.
 ```
 
 ---

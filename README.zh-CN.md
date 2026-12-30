@@ -83,31 +83,40 @@ git clone https://github.com/Undertone0809/ultra-hd-portrait-skill.git ~/.agents
 **1. 指定目标体积的真超清化（`10 MB` 原生 4K / `30 MB` 高密度精修）**
 
 ```text
-用 ultra-hd-portrait 把 photo.png 做成真正的 10 MB 级原生 4K 无损超清 PNG（如果原图脸部偏小或需要更高精度，走语义分区过采样做到 25–30 MB 级高密度成片）。严格锁死原本五官、视线、神态、柔雾定妆粉感和衣服织纹，严禁靠插值或加噪点虚胖体积，交付前必须切 1:1 原像素片验收。
+用 ultra-hd-portrait 把 photo.png 做成真正的 10 MB 级原生 4K 无损超清 PNG
+（如果原图脸部偏小或需要更高精度，走语义分区过采样做到 25–30 MB 级高密度成片）。
+严格锁死原本五官、视线、神态、柔雾定妆粉感和衣服织纹，严禁靠插值或加噪点虚胖体积，
+交付前必须切 1:1 原像素片验收。
 ```
 
 **2. 参考图换装（两阶段防换脸）**
 
 ```text
-用 ultra-hd-portrait 把 outfit.png 的真丝衬衫换到 subject.png 人物身上（9:16，输出 10 MB 级原生 4K 无损 PNG）。严格锁死 subject.png 的原本脸部、身材比例、手部动作与光线，并核验脸部、领口、手部和袖口的 1:1 切片。
+用 ultra-hd-portrait 把 outfit.png 的真丝衬衫换到 subject.png 人物身上
+（9:16，输出 10 MB 级原生 4K 无损 PNG）。严格锁死 subject.png 的原本脸部、
+身材比例、手部动作与光线，并核验脸部、领口、手部和袖口的 1:1 切片。
 ```
 
 **3. 杂志感单人写真 / 去头三视图锁脸母表**
 
 ```text
-用 ultra-hd-portrait 生成一张 2:3 窗边自然光写真（10 MB 级原生 4K 无损 PNG），保留自然素颜皮纹与亚麻织纹细节；或者帮这位人物生成一套「左侧高清正面大头 + 右侧去头正/侧/背全身三视图」锁脸母表，完成后过 8 区 100% QA 检查。
+用 ultra-hd-portrait 生成一张 2:3 窗边自然光写真（10 MB 级原生 4K 无损 PNG），
+保留自然素颜皮纹与亚麻织纹细节；或者帮这位人物生成一套
+「左侧高清正面大头 + 右侧去头正/侧/背全身三视图」锁脸母表，完成后过 8 区 100% QA 检查。
 ```
 
 **4. 锁脸换场景 / 换姿态重绘**
 
 ```text
-用 ultra-hd-portrait 把 subject.png 重绘到阳光咖啡馆场景中（原生 4K 无损 PNG），严格保留原本五官特征、泪痣、发缝方向与珍珠配饰。
+用 ultra-hd-portrait 把 subject.png 重绘到阳光咖啡馆场景中（原生 4K 无损 PNG），
+严格保留原本五官特征、泪痣、发缝方向与珍珠配饰。
 ```
 
 **5. 给任意已有 AI 人像做 1:1 实像素体检**
 
 ```text
-用 ultra-hd-portrait 调用 scripts/inspect_hd.py 对 output.png 切出 2×2 的 1:1 原像素质检图，按 8 区红线告诉我这张图能不能直接交付，或者具体哪一块需要局部返工。
+用 ultra-hd-portrait 调用 scripts/inspect_hd.py 对 output.png 切出 2×2 的 1:1 原像素质检图，
+按 8 区红线告诉我这张图能不能直接交付，或者具体哪一块需要局部返工。
 ```
 
 ---
